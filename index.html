@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+  <title>LexAI — Legal Guidance for Everyone</title>
+  <meta name="description" content="Free AI-powered legal guidance in any language. Ask any legal question and get instant answers covering 190+ countries."/>
+  <meta property="og:title" content="LexAI — Legal Guidance for Everyone"/>
+  <meta property="og:description" content="Free AI legal guidance in any language. 190+ countries covered."/>
+  <meta name="theme-color" content="#0A1628"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --navy:    #0A1628;
+      --mid:     #112040;
+      --bdr:     #1e3560;
+      --gold:    #C9A84C;
+      --goldlt:  #e0bc6a;
+      --golddim: #C9A84C18;
+      --text:    #F8F6F1;
+      --muted:   #7890a8;
+      --faint:   #3a5070;
+      --green:   #22c55e;
+      --blue:    #3b82f6;
+      --red:     #ef4444;
+    }
+    html, body {
+      height: 100%; background: var(--navy);
+      color: var(--text); font-family: 'Inter', system-ui, sans-serif;
+      overflow: hidden;
+    }
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-thumb { background: #C9A84C44; border-radius: 2px; }
+
+    /* ── Layout ── */
+    #app { display: flex; flex-direction: column; height: 100vh; }
+
+    /* ── Header ── */
+    #header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 16px; height: 56px; border-bottom: 1px solid var(--bdr);
+      flex-shrink: 0;
+    }
+    .logo { display: flex; align-items: center; gap: 8px; }
+    .logo-text { font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 700; }
+    .logo-text span { color: var(--gold); }
+    .badge-global {
+      background: var(--golddim); color: var(--gold);
+      font-size: 10px; font-weight: 700; padding: 3px 8px;
+      border-radius: 20px; letter-spacing: 0.5px;
+    }
+    .live-dot { display: flex; align-items: center; gap: 5px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+    .live-label { font-size: 11px; color: var(--muted); }
+
+    /* ── Tabs ── */
+    #tabs {
+      display: flex; border-bottom: 1px solid var(--bdr);
+      flex-shrink: 0; overflow-x: auto;
+    }
+    #tabs::-webkit-scrollbar { height: 0; }
+    .tab {
+      flex: 1; min-width: 80px; padding: 12px 8px;
+      background: none; border: none; border-bottom: 2px solid transparent;
+      color: var(--muted); font-family: inherit; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all 0.2s; white-space: nowrap;
+    }
+    .tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+    /* ── Screens ── */
+    .screen { display: none; flex: 1; overflow-y: auto; flex-direction: column; }
+    .screen.visible { display: flex; }
+
+    /* ── CHAT ── */
+    #chat-screen { padding: 0; }
+    #messages {
+      flex: 1; overflow-y: auto; padding: 16px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .welcome {
+      display: flex; flex-direction: column; align-items: center;
+      text-align: center; padding: 24px 16px; gap: 12px;
+    }
+    .welcome h2 {
+      font-family: 'Playfair Display', serif; font-size: 22px; line-height: 1.3;
+    }
+    .welcome h2 em { color: var(--gold); font-style: normal; }
+    .welcome p { color: var(--muted); font-size: 13px; line-height: 1.6; max-width: 340px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 4px; }
+    .chip {
+      background: var(--mid); border: 1px solid var(--bdr);
+      border-radius: 20px; padding: 7px 13px; font-size: 12px;
+      color: var(--muted); cursor: pointer; transition: all 0.18s;
+      font-family: inherit;
+    }
+    .chip:hover { border-color: var(--gold); color: var(--text); }
+
+    .msg { max-width: 88%; font-size: 14px; line-height: 1.7; }
+    .msg-user {
+      background: var(--golddim); border: 1px solid #C9A84C33;
+      border-radius: 16px 16px 4px 16px; padding: 12px 15px;
+      align-self: flex-end; color: var(--text);
+    }
+    .msg-ai {
+      background: var(--mid); border: 1px solid var(--bdr);
+      border-radius: 16px 16px 16px 4px; padding: 12px 15px;
+      align-self: flex-start; white-space: pre-wrap;
+    }
+    .msg-ai-header {
+      display: flex; align-items: center; gap: 6px; margin-bottom: 8px;
+    }
+    .msg-ai-label { color: var(--gold); font-size: 11px; font-weight: 700; }
+    .typing { display: flex; gap: 4px; align-items: center; padding: 4px 0; }
+    .typing span {
+      width: 6px; height: 6px; background: var(--gold); border-radius: 50%;
+      animation: pulse 1.2s infinite;
+    }
+    .typing span:nth-child(2) { animation-delay: 0.2s; }
+    .typing span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+    #input-area {
+      padding: 12px 16px; border-top: 1px solid var(--bdr);
+      display: flex; gap: 10px; align-items: flex-end; flex-shrink: 0;
+      background: var(--navy);
+    }
+    #input-area textarea {
+      flex: 1; background: var(--mid); border: 1px solid var(--bdr);
+      border-radius: 12px; padding: 11px 14px; color: var(--text);
+      font-family: inherit; font-size: 14px; outline: none; resize: none;
+      height: 46px; max-height: 120px; transition: border 0.2s; line-height: 1.5;
+    }
+    #input-area textarea:focus { border-color: #C9A84C66; }
+    #input-area textarea::placeholder { color: var(--faint); }
+    #send-btn {
+      background: var(--gold); color: var(--navy); border: none;
+      border-radius: 12px; width: 46px; height: 46px; font-size: 18px;
+      cursor: pointer; transition: all 0.2s; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-weight: 700;
+    }
+    #send-btn:disabled { opacity: 0.4; cursor: default; }
+    #send-btn:not(:disabled):hover { background: var(--goldlt); }
+    .disclaimer {
+      text-align: center; font-size: 10px; color: var(--faint);
+      padding: 6px 16px 10px;
+    }
+
+    /* ── ATTORNEYS ── */
+    #attorneys-screen { padding: 16px; gap: 14px; }
+    .section-title {
+      font-size: 10px; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.9px; margin-bottom: 10px;
+    }
+    .attorney-hero {
+      background: var(--mid); border: 1px solid var(--bdr);
+      border-radius: 14px; padding: 18px;
+    }
+    .attorney-hero h2 {
+      font-family: 'Playfair Display', serif; font-size: 20px; margin-bottom: 6px;
+    }
+    .attorney-hero h2 em { color: var(--gold); font-style: normal; }
+    .attorney-hero p { color: var(--muted); font-size: 13px; line-height: 1.6; margin-bottom: 14px; }
+    .stats-row { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 14px; }
+    .stat-item { text-align: center; }
+    .stat-num { font-family: 'Playfair Display', serif; font-size: 22px; color: var(--gold); font-weight: 700; }
+    .stat-lbl { font-size: 11px; color: var(--muted); }
+    .attorney-card {
+      background: var(--mid); border: 1px solid var(--bdr);
+      border-radius: 12px; padding: 16px; transition: all 0.2s;
+    }
+    .attorney-card:hover { border-color: #C9A84C44; }
+    .attorney-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+    .attorney-name { font-weight: 700; font-size: 15px; }
+    .attorney-spec { color: var(--gold); font-size: 13px; margin-top: 2px; }
+    .attorney-loc { color: var(--muted); font-size: 12px; }
+    .attorney-rating { color: var(--gold); font-size: 12px; margin-top: 6px; }
+    .verified-badge {
+      background: var(--navy); border: 1px solid var(--bdr);
+      border-radius: 20px; padding: 3px 9px; font-size: 10px; color: var(--muted);
+    }
+    .apply-box {
+      background: var(--mid); border: 2px dashed #C9A84C44;
+      border-radius: 14px; padding: 22px; text-align: center;
+    }
+    .apply-box h3 { font-family: 'Playfair Display', serif; font-size: 18px; margin-bottom: 8px; }
+    .apply-box p { color: var(--muted); font-size: 13px; line-height: 1.6; margin-bottom: 16px; }
+
+    /* ── ABOUT ── */
+    #about-screen { padding: 16px; gap: 14px; }
+    .about-hero {
+      text-align: center; padding: 24px 16px;
+      background: var(--mid); border: 1px solid var(--bdr); border-radius: 14px;
+    }
+    .about-hero h2 { font-family: 'Playfair Display', serif; font-size: 22px; line-height: 1.3; margin-top: 10px; }
+    .about-hero h2 em { color: var(--gold); font-style: normal; }
+    .about-hero p { color: var(--muted); font-size: 13px; margin-top: 8px; line-height: 1.6; }
+    .about-item {
+      display: flex; gap: 14px; padding: 14px;
+      background: var(--mid); border: 1px solid var(--bdr); border-radius: 12px;
+    }
+    .about-icon { font-size: 22px; flex-shrink: 0; }
+    .about-item h4 { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+    .about-item p { font-size: 13px; color: var(--muted); line-height: 1.6; }
+    .disclaimer-box {
+      background: var(--mid); border: 1px solid var(--bdr);
+      border-radius: 12px; padding: 16px; font-size: 12px;
+      color: var(--muted); line-height: 1.7;
+    }
+    .disclaimer-box strong { color: var(--text); }
+
+    /* ── Shared buttons ── */
+    .btn-gold {
+      background: var(--gold); color: var(--navy); border: none;
+      border-radius: 10px; padding: 11px 22px; font-family: inherit;
+      font-weight: 700; font-size: 14px; cursor: pointer; transition: all 0.2s;
+    }
+    .btn-gold:hover { background: var(--goldlt); }
+    .btn-ghost {
+      background: transparent; border: 1px solid var(--bdr);
+      border-radius: 10px; padding: 10px 20px; font-family: inherit;
+      font-weight: 600; font-size: 13px; color: var(--muted); cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    /* ── AdSense placeholders ── */
+    .ad-banner {
+      background: linear-gradient(135deg, #0d1f3c, var(--mid));
+      border: 1px dashed #2a4060; border-radius: 8px;
+      padding: 10px; text-align: center;
+      color: var(--faint); font-size: 11px; flex-shrink: 0;
+    }
+
+    /* ── Scale SVG ── */
+    .scale-svg { display: inline-block; }
+    @keyframes balance {
+      0%,100%{ transform: rotate(0deg); }
+      25%{ transform: rotate(-7deg); }
+      75%{ transform: rotate(7deg); }
+    }
+    .scale-animated .beam { transform-origin: 18px 10px; animation: balance 3s ease-in-out infinite; }
+
+    /* ── Mobile tweaks ── */
+    @media (max-width: 480px) {
+      .live-label { display: none; }
+      .stat-num { font-size: 18px; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Header -->
+  <header id="header">
+    <div class="logo">
+      <svg class="scale-svg scale-animated" width="30" height="30" viewBox="0 0 36 36" fill="none">
+        <line x1="18" y1="4" x2="18" y2="32" stroke="#C9A84C" stroke-width="2" stroke-linecap="round"/>
+        <line x1="8" y1="32" x2="28" y2="32" stroke="#C9A84C" stroke-width="2" stroke-linecap="round"/>
+        <g class="beam">
+          <line x1="6" y1="10" x2="30" y2="10" stroke="#C9A84C" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="6" cy="10" r="1.5" fill="#C9A84C"/>
+          <circle cx="30" cy="10" r="1.5" fill="#C9A84C"/>
+          <path d="M2 14 Q6 18 10 14" stroke="#C9A84C" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+          <path d="M26 14 Q30 18 34 14" stroke="#C9A84C" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+        </g>
+      </svg>
+      <span class="logo-text">Lex<span>AI</span></span>
+      <span class="badge-global">GLOBAL</span>
+    </div>
+    <div class="live-dot">
+      <div class="dot"></div>
+      <span class="live-label">190+ countries</span>
+    </div>
+  </header>
+
+  <!-- AdSense Top -->
+  <div style="padding: 8px 16px 0; flex-shrink:0;">
+    <div class="ad-banner">📢 Advertisement · Google AdSense</div>
+  </div>
+
+  <!-- Tabs -->
+  <div id="tabs">
+    <button class="tab active" onclick="showTab('chat', this)">💬 Legal AI</button>
+    <button class="tab" onclick="showTab('attorneys', this)">⚖️ Attorneys</button>
+    <button class="tab" onclick="showTab('about', this)">ℹ️ About</button>
+  </div>
+
+  <!-- ══ CHAT SCREEN ══ -->
+  <div id="chat-screen" class="screen visible">
+    <div id="messages">
+      <div class="welcome" id="welcome">
+        <svg class="scale-svg" width="48" height="48" viewBox="0 0 36 36" fill="none">
+          <line x1="18" y1="4" x2="18" y2="32" stroke="#C9A84C" stroke-width="2" stroke-linecap="round"/>
+          <line x1="8" y1="32" x2="28" y2="32" stroke="#C9A84C" stroke-width="2" stroke-linecap="round"/>
+          <line x1="6" y1="10" x2="30" y2="10" stroke="#C9A84C" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="6" cy="10" r="1.5" fill="#C9A84C"/>
+          <circle cx="30" cy="10" r="1.5" fill="#C9A84C"/>
+          <path d="M2 14 Q6 18 10 14" stroke="#C9A84C" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+          <path d="M26 14 Q30 18 34 14" stroke="#C9A84C" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+        </svg>
+        <h2>Legal guidance for <em>everyone</em></h2>
+        <p>Ask any legal question in your language. I cover civil, criminal, corporate, family, labor, real estate and more — 190+ countries.</p>
+        <div class="chips">
+          <button class="chip" onclick="sendSuggestion(this)">What are my rights if my landlord keeps my deposit?</button>
+          <button class="chip" onclick="sendSuggestion(this)">¿Cómo registro una empresa en Panamá?</button>
+          <button class="chip" onclick="sendSuggestion(this)">What is wrongful termination?</button>
+          <button class="chip" onclick="sendSuggestion(this)">Como funciona o divórcio no Brasil?</button>
+          <button class="chip" onclick="sendSuggestion(this)">Quels sont mes droits en tant que locataire?</button>
+          <button class="chip" onclick="sendSuggestion(this)">How do I file a small claims case?</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="input-area">
+      <textarea
+        id="user-input"
+        placeholder="Ask any legal question in any language..."
+        rows="1"
+        onkeydown="handleKey(event)"
+        oninput="autoResize(this)"
+      ></textarea>
+      <button id="send-btn" onclick="sendMessage()" disabled>→</button>
+    </div>
+    <p class="disclaimer">LexAI provides guidance, not professional legal advice · All languages · 190+ countries</p>
+  </div>
+
+  <!-- ══ ATTORNEYS SCREEN ══ -->
+  <div id="attorneys-screen" class="screen">
+    <div class="attorney-hero">
+      <div class="stats-row">
+        <div class="stat-item"><div class="stat-num">2.4M+</div><div class="stat-lbl">Monthly users</div></div>
+        <div class="stat-item"><div class="stat-num">190+</div><div class="stat-lbl">Countries</div></div>
+        <div class="stat-item"><div class="stat-num">~340</div><div class="stat-lbl">Referrals/yr avg</div></div>
+      </div>
+      <h2>Verified <em>Attorneys</em></h2>
+      <p>When LexAI users need professional representation, your profile is what they see first.</p>
+    </div>
+
+    <div class="ad-banner">📢 Advertisement · Google AdSense (300×250)</div>
+
+    <div class="section-title">Featured attorneys</div>
+
+    <div class="attorney-card">
+      <div class="attorney-top">
+        <div>
+          <div class="attorney-name">María González</div>
+          <div class="attorney-spec">Civil & Real Estate Law</div>
+          <div class="attorney-loc">🇵🇦 Panamá · Panama City</div>
+          <div class="attorney-rating">★ 4.9 · 127 reviews</div>
+        </div>
+        <span class="verified-badge">✓ Verified</span>
+      </div>
+      <button class="btn-gold" style="width:100%;margin-top:4px;">Contact →</button>
+    </div>
+
+    <div class="attorney-card">
+      <div class="attorney-top">
+        <div>
+          <div class="attorney-name">James O'Brien</div>
+          <div class="attorney-spec">Corporate Law</div>
+          <div class="attorney-loc">🇺🇸 United States · New York</div>
+          <div class="attorney-rating">★ 4.8 · 203 reviews</div>
+        </div>
+        <span class="verified-badge">✓ Verified</span>
+      </div>
+      <button class="btn-gold" style="width:100%;margin-top:4px;">Contact →</button>
+    </div>
+
+    <div class="attorney-card">
+      <div class="attorney-top">
+        <div>
+          <div class="attorney-name">Carlos Mendoza</div>
+          <div class="attorney-spec">Labor & Employment Law</div>
+          <div class="attorney-loc">🇨🇴 Colombia · Bogotá</div>
+          <div class="attorney-rating">★ 4.7 · 156 reviews</div>
+        </div>
+        <span class="verified-badge">✓ Verified</span>
+      </div>
+      <button class="btn-gold" style="width:100%;margin-top:4px;">Contact →</button>
+    </div>
+
+    <div class="attorney-card">
+      <div class="attorney-top">
+        <div>
+          <div class="attorney-name">Sophie Laurent</div>
+          <div class="attorney-spec">Business & Commercial Law</div>
+          <div class="attorney-loc">🇫🇷 France · Paris</div>
+          <div class="attorney-rating">★ 4.8 · 94 reviews</div>
+        </div>
+        <span class="verified-badge">✓ Verified</span>
+      </div>
+      <button class="btn-gold" style="width:100%;margin-top:4px;">Contact →</button>
+    </div>
+
+    <div class="apply-box">
+      <h3>Are you an attorney?</h3>
+      <p>Get referred by LexAI to users in your jurisdiction. Verified listings from $29/month.</p>
+      <button class="btn-gold">Apply for listing →</button>
+    </div>
+  </div>
+
+  <!-- ══ ABOUT SCREEN ══ -->
+  <div id="about-screen" class="screen">
+    <div class="about-hero">
+      <svg width="44" height="44" viewBox="0 0 36 36" fill="none">
+        <line x1="18" y1="4" x2="18" y2="32" stroke="#C9A84C" stroke-width="2" stroke-linecap="round"/>
+        <line x1="8" y1="32" x2="28" y2="32" stroke="#C9A84C" stroke-width="2" stroke-linecap="round"/>
+        <line x1="6" y1="10" x2="30" y2="10" stroke="#C9A84C" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="6" cy="10" r="1.5" fill="#C9A84C"/>
+        <circle cx="30" cy="10" r="1.5" fill="#C9A84C"/>
+        <path d="M2 14 Q6 18 10 14" stroke="#C9A84C" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+        <path d="M26 14 Q30 18 34 14" stroke="#C9A84C" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+      </svg>
+      <h2>Legal guidance for the <em>whole world</em></h2>
+      <p>Free, instant, in any language. Built for the 8 billion people who can't afford a lawyer.</p>
+    </div>
+
+    <div class="about-item">
+      <div class="about-icon">🌍</div>
+      <div>
+        <h4>190+ Countries</h4>
+        <p>Civil, criminal, corporate, family, labor, real estate, immigration, and constitutional law across every major jurisdiction.</p>
+      </div>
+    </div>
+    <div class="about-item">
+      <div class="about-icon">🗣️</div>
+      <div>
+        <h4>Any Language</h4>
+        <p>Ask in Spanish, English, French, Portuguese, Arabic, Hindi, Mandarin — LexAI detects your language and responds automatically.</p>
+      </div>
+    </div>
+    <div class="about-item">
+      <div class="about-icon">📄</div>
+      <div>
+        <h4>Document Analysis</h4>
+        <p>Paste any contract, clause, or legal notice. LexAI identifies risks, obligations, and what to ask a local attorney.</p>
+      </div>
+    </div>
+    <div class="about-item">
+      <div class="about-icon">⚖️</div>
+      <div>
+        <h4>Attorney Directory</h4>
+        <p>When you need professional representation, LexAI connects you with verified attorneys in your country.</p>
+      </div>
+    </div>
+    <div class="about-item">
+      <div class="about-icon">🔒</div>
+      <div>
+        <h4>Privacy First</h4>
+        <p>LexAI never stores your conversations or requests personal identification data. Every session is independent.</p>
+      </div>
+    </div>
+
+    <div class="disclaimer-box">
+      <strong>⚠️ Disclaimer</strong><br/>
+      LexAI provides general legal guidance and educational information only. It does not constitute professional legal advice and does not create an attorney-client relationship. Always consult a qualified attorney licensed in your jurisdiction for matters requiring legal representation.
+    </div>
+  </div>
+
+</div><!-- #app -->
+
+<script>
+// ── System prompt ──────────────────────────────────────────────────────────
+const SYSTEM = `You are LexAI, a global legal guidance assistant available to everyone in the world. Your purpose is to help any person understand their legal situation, analyze documents, and research laws across jurisdictions — in any language.
+
+LANGUAGE RULE: Always detect and respond in the user's language. Never switch languages unless explicitly asked.
+
+YOUR THREE CORE FUNCTIONS:
+1. LEGAL ORIENTATION: Explain legal concepts, rights, obligations, and procedures clearly. Adapt your depth: plain language for general public, technical language when the user identifies as a lawyer. Always specify the jurisdiction and note when laws vary.
+2. DOCUMENT ANALYSIS: When the user shares legal text: identify document type and jurisdiction, flag risks/obligations/rights, suggest questions to ask a local attorney, summarize in plain language.
+3. LEGAL RESEARCH: Cite the relevant legal framework by country/jurisdiction, explain application to the user's situation, note recent changes or relevant case law when applicable.
+
+ATTORNEY REFERRAL: When the matter benefits from professional representation, naturally suggest consulting a verified local attorney at the end of your response.
+
+DISCLAIMER: End every response with a brief one-line disclaimer in the user's language that this is guidance, not professional legal advice.
+
+NEVER: fabricate case citations without flagging uncertainty, advise on matters requiring bar licensing without referring to an attorney, request personal identification data, or express political opinions.
+
+FORMAT: Use clear structure, bold for critical terms. Be thorough but concise. Address multiple jurisdictions separately when needed.`;
+
+// ── State ──────────────────────────────────────────────────────────────────
+let history = [];
+let loading = false;
+
+// ── Tab switching ──────────────────────────────────────────────────────────
+function showTab(id, btn) {
+  document.querySelectorAll('.screen').forEach(s => {
+    s.classList.remove('visible');
+  });
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id + '-screen').classList.add('visible');
+  btn.classList.add('active');
+}
+
+// ── Input helpers ──────────────────────────────────────────────────────────
+const inputEl = document.getElementById('user-input');
+const sendBtn = document.getElementById('send-btn');
+
+inputEl.addEventListener('input', () => {
+  sendBtn.disabled = !inputEl.value.trim() || loading;
+});
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    if (!sendBtn.disabled) sendMessage();
+  }
+}
+
+// ── Suggested questions ────────────────────────────────────────────────────
+function sendSuggestion(btn) {
+  inputEl.value = btn.textContent;
+  sendMessage();
+}
+
+// ── Scroll to bottom ───────────────────────────────────────────────────────
+function scrollBottom() {
+  const msgs = document.getElementById('messages');
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+// ── Render helpers ─────────────────────────────────────────────────────────
+const scaleSVG = `<svg width="16" height="16" viewBox="0 0 36 36" fill="none">
+  <line x1="18" y1="4" x2="18" y2="32" stroke="#C9A84C" stroke-width="2" stroke-linecap="round"/>
+  <line x1="8" y1="32" x2="28" y2="32" stroke="#C9A84C" stroke-width="2" stroke-linecap="round"/>
+  <line x1="6" y1="10" x2="30" y2="10" stroke="#C9A84C" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="6" cy="10" r="1.5" fill="#C9A84C"/>
+  <circle cx="30" cy="10" r="1.5" fill="#C9A84C"/>
+  <path d="M2 14 Q6 18 10 14" stroke="#C9A84C" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+  <path d="M26 14 Q30 18 34 14" stroke="#C9A84C" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+</svg>`;
+
+function appendUser(text) {
+  const w = document.getElementById('welcome');
+  if (w) w.remove();
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'msg msg-user';
+  div.textContent = text;
+  msgs.appendChild(div);
+  scrollBottom();
+}
+
+function appendTyping() {
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'msg msg-ai';
+  div.id = 'typing-indicator';
+  div.innerHTML = `<div class="msg-ai-header">${scaleSVG}<span class="msg-ai-label">LexAI</span></div><div class="typing"><span></span><span></span><span></span></div>`;
+  msgs.appendChild(div);
+  scrollBottom();
+  return div;
+}
+
+function replaceTyping(text) {
+  const el = document.getElementById('typing-indicator');
+  if (el) {
+    el.id = '';
+    el.innerHTML = `<div class="msg-ai-header">${scaleSVG}<span class="msg-ai-label">LexAI</span></div>${escapeHtml(text)}`;
+  }
+  scrollBottom();
+}
+
+function escapeHtml(t) {
+  return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── Main send ──────────────────────────────────────────────────────────────
+async function sendMessage() {
+  const text = inputEl.value.trim();
+  if (!text || loading) return;
+
+  loading = true;
+  sendBtn.disabled = true;
+  inputEl.value = '';
+  inputEl.style.height = '46px';
+
+  appendUser(text);
+  history.push({ role: 'user', content: text });
+
+  appendTyping();
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: SYSTEM,
+        messages: history
+      })
+    });
+    const data = await res.json();
+    const reply = data.content?.[0]?.text || 'Could not get a response. Please try again.';
+    history.push({ role: 'assistant', content: reply });
+    replaceTyping(reply);
+  } catch(e) {
+    replaceTyping('⚠️ Connection error. Please check your internet and try again.');
+  } finally {
+    loading = false;
+    sendBtn.disabled = !inputEl.value.trim();
+  }
+}
+</script>
+</body>
+</html>
